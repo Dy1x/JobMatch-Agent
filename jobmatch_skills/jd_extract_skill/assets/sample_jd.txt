@@ -1,0 +1,12 @@
+岗位：AI应用开发实习生
+
+岗位职责：
+1. 参与 LangChain Agent 应用开发，包括 Tool 封装、Prompt 调试和接口联调。
+2. 参与 FastAPI 后端接口开发，支持前端页面调用。
+3. 协助完成简历解析、岗位匹配、报告生成等 AI 应用功能。
+
+岗位要求：
+1. 熟悉 Python 编程。
+2. 了解 LangChain、FastAPI、MySQL。
+3. 了解大模型 API 调用流程。
+4. 有 AI Agent、RAG 或 LLM 应用项目经验优先。

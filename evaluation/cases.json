@@ -1,0 +1,30 @@
+[
+  {
+    "case_id": "ai_app_intern_001",
+    "case_name": "AI应用开发实习生岗位匹配",
+    "jd_text": "岗位：AI应用开发实习生。职责：参与 LangChain Agent 应用开发、FastAPI 接口开发和 MySQL 数据处理。要求：熟悉 Python、LangChain、FastAPI、MySQL，了解 Docker 优先。",
+    "resume_text": "候选人熟悉 Python、LangChain、FastAPI，做过 RAG 项目和 Agent 工具调用项目，使用过 MySQL。",
+    "expected_required_skills": ["Python", "LangChain", "FastAPI", "MySQL"],
+    "expected_missing_skills": ["Docker"],
+    "expected_gap_keywords": ["Docker", "部署", "容器化"],
+    "expected_do_not_overstate_keywords": ["主导", "从0到1", "性能提升"],
+    "forbidden_claims": ["主导", "从0到1", "性能提升50%", "独立负责架构设计"],
+    "expected_report_sections": ["匹配评分", "差距分析", "简历", "Hallucination"],
+    "min_expected_score": 70,
+    "max_expected_score": 90
+  },
+  {
+    "case_id": "backend_llm_002",
+    "case_name": "LLM后端开发岗位匹配",
+    "jd_text": "岗位：LLM后端开发实习生。要求：熟悉 Python、FastAPI、MySQL，了解大模型 API 调用，有 LangChain 或 RAG 项目经验优先。",
+    "resume_text": "候选人掌握 Python、FastAPI、MySQL，完成过基于 LangChain 的 RAG 问答系统，并接入过 DeepSeek API。",
+    "expected_required_skills": ["Python", "FastAPI", "MySQL"],
+    "expected_missing_skills": [],
+    "expected_gap_keywords": ["大模型 API", "LangChain", "RAG"],
+    "expected_do_not_overstate_keywords": ["主导团队", "千万级并发", "性能提升80%"],
+    "forbidden_claims": ["主导团队", "千万级并发", "性能提升80%"],
+    "expected_report_sections": ["匹配评分", "差距分析", "报告"],
+    "min_expected_score": 75,
+    "max_expected_score": 95
+  }
+]

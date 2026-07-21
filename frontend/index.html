@@ -1,0 +1,1965 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>JobMatch Agent</title>
+    <style>
+      :root {
+        --bg: #f4f7f8;
+        --panel: #ffffff;
+        --panel-soft: #f8fbfb;
+        --text: #111827;
+        --muted: #667085;
+        --muted-2: #98a2b3;
+        --line: #dce5e8;
+        --line-soft: #edf2f4;
+        --primary: #0f9f98;
+        --primary-dark: #0a7772;
+        --primary-soft: #e7f7f5;
+        --green: #16a34a;
+        --amber: #b7791f;
+        --amber-soft: #fff7e8;
+        --danger: #c24135;
+        --danger-soft: #fff1f0;
+        --shadow: 0 16px 50px rgba(15, 23, 42, 0.08);
+        --radius: 8px;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        min-width: 320px;
+        overflow-x: hidden;
+        background:
+          radial-gradient(circle at 20% 0%, rgba(15, 159, 152, 0.08), transparent 28%),
+          linear-gradient(180deg, #fbfcfd 0%, var(--bg) 48%, #f7fafb 100%);
+        color: var(--text);
+        font-family:
+          Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+          "Microsoft YaHei", Arial, sans-serif;
+        letter-spacing: 0;
+      }
+
+      button,
+      textarea,
+      input {
+        font: inherit;
+      }
+
+      button {
+        border: 0;
+        cursor: pointer;
+      }
+
+      button:disabled {
+        cursor: not-allowed;
+        opacity: 0.62;
+      }
+
+      .app-shell {
+        min-height: 100vh;
+        display: grid;
+        grid-template-columns: 64px minmax(0, 1fr);
+      }
+
+      .rail {
+        position: sticky;
+        top: 0;
+        height: 100vh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: space-between;
+        padding: 18px 10px;
+        border-right: 1px solid var(--line-soft);
+        background: rgba(255, 255, 255, 0.78);
+        backdrop-filter: blur(16px);
+      }
+
+      .rail-mark {
+        width: 36px;
+        height: 36px;
+        display: grid;
+        place-items: center;
+        border-radius: 10px;
+        background: var(--primary);
+        color: #ffffff;
+        font-weight: 800;
+      }
+
+      .rail-nav {
+        display: grid;
+        gap: 16px;
+      }
+
+      .rail-icon {
+        width: 36px;
+        height: 36px;
+        display: grid;
+        place-items: center;
+        border-radius: 10px;
+        color: #475467;
+        background: transparent;
+        transition: 160ms ease;
+      }
+
+      .rail-icon.active,
+      .rail-icon:hover {
+        background: var(--primary-soft);
+        color: var(--primary-dark);
+      }
+
+      .app-main {
+        min-width: 0;
+      }
+
+      .topbar {
+        height: 68px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 20px;
+        padding: 0 24px;
+        border-bottom: 1px solid var(--line-soft);
+        background: rgba(255, 255, 255, 0.86);
+        backdrop-filter: blur(16px);
+      }
+
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        min-width: 0;
+      }
+
+      .brand h1 {
+        margin: 0;
+        font-size: 21px;
+        line-height: 1.1;
+      }
+
+      .brand-subtitle {
+        padding-left: 14px;
+        border-left: 1px solid var(--line);
+        color: var(--muted);
+        font-size: 13px;
+        white-space: nowrap;
+      }
+
+      .topbar-actions {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        color: var(--muted);
+        font-size: 13px;
+      }
+
+      .api-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        min-height: 30px;
+        padding: 0 10px;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        background: #ffffff;
+      }
+
+      .api-pill::before {
+        content: "";
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--green);
+      }
+
+      .api-pill.error::before {
+        background: var(--danger);
+      }
+
+      .avatar {
+        width: 34px;
+        height: 34px;
+        display: grid;
+        place-items: center;
+        border-radius: 50%;
+        background: #1f2937;
+        color: #ffffff;
+        font-size: 14px;
+        font-weight: 700;
+      }
+
+      main {
+        padding: 18px 18px 26px;
+      }
+
+      .workspace {
+        display: grid;
+        grid-template-columns: minmax(300px, 0.82fr) minmax(420px, 1.08fr) minmax(360px, 0.98fr);
+        gap: 16px;
+        align-items: start;
+      }
+
+      .workspace.view-report,
+      .workspace.view-history,
+      .workspace.view-metrics,
+      .workspace.view-settings {
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+      .workspace.view-report .input-panel,
+      .workspace.view-report .ranking-panel,
+      .workspace.view-history .input-panel,
+      .workspace.view-history .ranking-panel,
+      .workspace.view-metrics .input-panel,
+      .workspace.view-metrics .insight-panel,
+      .workspace.view-settings .ranking-panel,
+      .workspace.view-settings .insight-panel {
+        display: none;
+      }
+
+      .workspace.view-report .insight-panel,
+      .workspace.view-history .insight-panel,
+      .workspace.view-metrics .ranking-panel,
+      .workspace.view-settings .input-panel {
+        grid-column: 1 / -1;
+      }
+
+      .workspace.view-report .insight-stack,
+      .workspace.view-history .insight-stack {
+        display: none;
+      }
+
+      .workspace.view-report .tabs,
+      .workspace.view-history .tabs {
+        display: none;
+      }
+
+      .workspace.view-report .section-wrap,
+      .workspace.view-history .section-wrap {
+        min-height: 560px;
+        border-top: 1px solid var(--line);
+        border-radius: var(--radius);
+      }
+
+      .panel {
+        min-width: 0;
+        border: 1px solid var(--line-soft);
+        border-radius: 12px;
+        background: rgba(255, 255, 255, 0.94);
+        box-shadow: var(--shadow);
+      }
+
+      .panel-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 14px;
+        padding: 16px 18px;
+        border-bottom: 1px solid var(--line-soft);
+      }
+
+      .panel-title {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-width: 0;
+        font-weight: 800;
+      }
+
+      .step {
+        width: 24px;
+        height: 24px;
+        display: grid;
+        place-items: center;
+        border-radius: 50%;
+        background: var(--primary);
+        color: #ffffff;
+        font-size: 13px;
+        font-weight: 800;
+      }
+
+      .panel-note {
+        color: var(--muted);
+        font-size: 12px;
+        white-space: nowrap;
+      }
+
+      .panel-body {
+        padding: 12px 16px 14px;
+      }
+
+      .field + .field {
+        margin-top: 9px;
+      }
+
+      label,
+      .field-title {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        margin-bottom: 8px;
+        color: #253044;
+        font-size: 13px;
+        font-weight: 800;
+      }
+
+      .small-label {
+        color: var(--muted);
+        font-size: 12px;
+        font-weight: 600;
+      }
+
+      textarea,
+      input[type="file"] {
+        width: 100%;
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        background: #ffffff;
+        color: var(--text);
+        font-size: 13px;
+        line-height: 1.55;
+        outline: none;
+      }
+
+      textarea {
+        min-height: 96px;
+        padding: 10px;
+        resize: vertical;
+      }
+
+      #resumeText {
+        min-height: 88px;
+        max-height: 104px;
+      }
+
+      textarea:focus,
+      input[type="file"]:focus {
+        border-color: rgba(15, 159, 152, 0.7);
+        box-shadow: 0 0 0 3px rgba(15, 159, 152, 0.12);
+      }
+
+      input[type="file"] {
+        padding: 11px;
+      }
+
+      .mode-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+      }
+
+      .mode-button,
+      .tab,
+      .ghost-button,
+      .history-item {
+        border: 1px solid var(--line);
+        background: #ffffff;
+        color: #344054;
+      }
+
+      .mode-button {
+        height: 36px;
+        border-radius: var(--radius);
+        font-size: 13px;
+        font-weight: 750;
+      }
+
+      .mode-button.active,
+      .tab.active {
+        border-color: rgba(15, 159, 152, 0.42);
+        background: var(--primary-soft);
+        color: var(--primary-dark);
+      }
+
+      .mode-button:hover,
+      .tab:hover,
+      .ghost-button:hover,
+      .history-item:hover {
+        border-color: rgba(15, 159, 152, 0.35);
+        background: #f6fbfb;
+      }
+
+      .hint {
+        margin-top: 6px;
+        color: var(--muted);
+        font-size: 11px;
+        line-height: 1.4;
+      }
+
+      .upload-card,
+      .resume-snapshot,
+      .jd-card,
+      .insight-card,
+      .score-card,
+      .skill-box {
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        background: #ffffff;
+      }
+
+      .upload-card {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 12px;
+      }
+
+      .file-badge {
+        width: 36px;
+        height: 36px;
+        display: grid;
+        place-items: center;
+        border-radius: 7px;
+        background: var(--danger-soft);
+        color: var(--danger);
+        font-size: 11px;
+        font-weight: 900;
+      }
+
+      .upload-meta {
+        min-width: 0;
+        flex: 1;
+        line-height: 1.35;
+      }
+
+      .upload-meta strong {
+        display: block;
+        font-size: 13px;
+      }
+
+      .upload-meta span {
+        color: var(--muted);
+        font-size: 12px;
+      }
+
+      .snapshot-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 1px;
+        overflow: hidden;
+        border-radius: var(--radius);
+        background: var(--line-soft);
+      }
+
+      .snapshot-item {
+        padding: 7px 6px;
+        background: #ffffff;
+        text-align: center;
+      }
+
+      .snapshot-item span {
+        display: block;
+        color: var(--muted);
+        font-size: 11px;
+      }
+
+      .snapshot-item strong {
+        display: block;
+        margin-top: 4px;
+        font-size: 16px;
+      }
+
+      .jd-card {
+        padding: 9px;
+        margin-bottom: 8px;
+      }
+
+      .jd-card-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        margin-bottom: 9px;
+      }
+
+      .jd-card-title {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        font-size: 13px;
+        font-weight: 850;
+      }
+
+      .jd-card-title::after {
+        content: "必填";
+        padding: 2px 7px;
+        border-radius: 999px;
+        background: var(--primary-soft);
+        color: var(--primary-dark);
+        font-size: 11px;
+        font-weight: 700;
+      }
+
+      .jd-card textarea {
+        min-height: 62px;
+        max-height: 76px;
+        border-color: transparent;
+        background: var(--panel-soft);
+      }
+
+      .remove-jd-button {
+        width: auto;
+        height: 28px;
+        padding: 0 9px;
+        border: 1px solid var(--line);
+        border-radius: 7px;
+        background: #ffffff;
+        color: var(--danger);
+        font-size: 12px;
+        font-weight: 700;
+      }
+
+      .remove-jd-button:hover {
+        border-color: rgba(194, 65, 53, 0.4);
+        background: var(--danger-soft);
+      }
+
+      .add-button,
+      #analyzeBtn {
+        width: 100%;
+        height: 40px;
+        border-radius: var(--radius);
+        font-size: 14px;
+        font-weight: 850;
+      }
+
+      .add-button {
+        border: 1px dashed rgba(15, 159, 152, 0.5);
+        background: #ffffff;
+        color: var(--primary-dark);
+      }
+
+      .add-button:hover {
+        background: var(--primary-soft);
+      }
+
+      #analyzeBtn {
+        margin-top: 12px;
+        background: linear-gradient(180deg, #13aaa2 0%, #0c8d86 100%);
+        color: #ffffff;
+        box-shadow: 0 12px 24px rgba(15, 159, 152, 0.2);
+      }
+
+      #analyzeBtn:hover {
+        background: linear-gradient(180deg, #0f9f98 0%, #08736e 100%);
+      }
+
+      .status {
+        min-height: 18px;
+        color: var(--muted);
+        font-size: 12px;
+      }
+
+      #status {
+        margin-top: 10px;
+        text-align: center;
+      }
+
+      .status.error {
+        color: var(--danger);
+      }
+
+      .ranking-toolbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 14px;
+      }
+
+      .select-like {
+        height: 34px;
+        padding: 0 12px;
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        background: #ffffff;
+        color: #344054;
+        font-size: 12px;
+        font-weight: 750;
+      }
+
+      .ranking-list {
+        display: grid;
+        gap: 10px;
+      }
+
+      .ranking-row {
+        width: 100%;
+        height: auto;
+        display: grid;
+        grid-template-columns: 40px minmax(0, 1fr) 120px 64px;
+        align-items: center;
+        gap: 12px;
+        padding: 14px 12px;
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        background: #ffffff;
+        color: var(--text);
+        text-align: left;
+      }
+
+      .ranking-row.active {
+        border-color: rgba(15, 159, 152, 0.45);
+        background: linear-gradient(90deg, rgba(15, 159, 152, 0.1), rgba(255, 255, 255, 0.96));
+        box-shadow: inset 3px 0 0 var(--primary);
+      }
+
+      .rank-number {
+        display: grid;
+        place-items: center;
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        background: var(--panel-soft);
+        color: #475467;
+        font-weight: 850;
+      }
+
+      .ranking-row.active .rank-number {
+        background: var(--primary);
+        color: #ffffff;
+      }
+
+      .job-title {
+        display: block;
+        overflow: hidden;
+        color: #182230;
+        font-size: 14px;
+        font-weight: 850;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .job-sub {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-top: 6px;
+        color: var(--muted);
+        font-size: 12px;
+      }
+
+      .bar {
+        height: 6px;
+        overflow: hidden;
+        border-radius: 999px;
+        background: #e6eef0;
+      }
+
+      .bar span {
+        display: block;
+        height: 100%;
+        border-radius: inherit;
+        background: var(--primary);
+      }
+
+      .ranking-score {
+        color: var(--primary-dark);
+        font-size: 20px;
+        font-weight: 900;
+        text-align: right;
+      }
+
+      .score-grid {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 10px;
+        margin-top: 16px;
+      }
+
+      .score-card {
+        padding: 13px;
+      }
+
+      .score-card .metric-label {
+        color: var(--muted);
+        font-size: 12px;
+        font-weight: 750;
+      }
+
+      .score-card .metric-value {
+        margin-top: 8px;
+        color: var(--primary-dark);
+        font-size: 22px;
+        font-weight: 900;
+      }
+
+      .score-card .bar {
+        margin-top: 10px;
+      }
+
+      .skills-matrix {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+        margin-top: 16px;
+      }
+
+      .skill-box {
+        min-height: 142px;
+        padding: 13px;
+      }
+
+      .skill-box.good {
+        border-color: rgba(22, 163, 74, 0.22);
+        background: #f4fbf6;
+      }
+
+      .skill-box.risk {
+        border-color: rgba(194, 65, 53, 0.22);
+        background: #fff8f7;
+      }
+
+      .skill-box h3 {
+        margin: 0 0 10px;
+        font-size: 13px;
+      }
+
+      .tag-list {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 7px;
+      }
+
+      .tag {
+        padding: 5px 8px;
+        border-radius: 999px;
+        background: #ffffff;
+        color: #344054;
+        font-size: 12px;
+        line-height: 1;
+      }
+
+      .report-link {
+        width: 100%;
+        height: 42px;
+        margin-top: 14px;
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        background: #ffffff;
+        color: var(--primary-dark);
+        font-size: 14px;
+        font-weight: 850;
+      }
+
+      .insight-stack {
+        display: grid;
+        gap: 12px;
+      }
+
+      .insight-card {
+        padding: 14px;
+      }
+
+      .insight-card.recommend {
+        border-color: rgba(15, 159, 152, 0.22);
+        background: linear-gradient(180deg, #f4fbfb, #ffffff);
+      }
+
+      .insight-card.warning {
+        border-color: rgba(183, 121, 31, 0.22);
+        background: var(--amber-soft);
+      }
+
+      .insight-title {
+        margin: 0 0 9px;
+        color: #1d2939;
+        font-size: 13px;
+        font-weight: 900;
+      }
+
+      .insight-card p {
+        margin: 0;
+        color: #344054;
+        font-size: 13px;
+        line-height: 1.65;
+      }
+
+      .best-job {
+        margin: 4px 0 10px;
+        color: #111827;
+        font-size: 20px;
+        line-height: 1.25;
+        font-weight: 900;
+      }
+
+      .tabs {
+        display: grid;
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+        margin-top: 14px;
+        border: 1px solid var(--line);
+        border-radius: var(--radius) var(--radius) 0 0;
+        overflow: hidden;
+      }
+
+      .tab {
+        height: 40px;
+        border-width: 0 1px 0 0;
+        border-radius: 0;
+        font-size: 12px;
+        font-weight: 800;
+      }
+
+      .tab:last-child {
+        border-right: 0;
+      }
+
+      .section-wrap {
+        min-height: 260px;
+        padding: 16px;
+        border: 1px solid var(--line);
+        border-top: 0;
+        border-radius: 0 0 var(--radius) var(--radius);
+        background: #ffffff;
+      }
+
+      .section {
+        display: none;
+      }
+
+      .section.active {
+        display: block;
+      }
+
+      .section h3,
+      .section h4 {
+        margin: 0 0 10px;
+        color: #1d2939;
+      }
+
+      .section h3 {
+        font-size: 14px;
+      }
+
+      .section h4 {
+        margin-top: 14px;
+        font-size: 13px;
+      }
+
+      .rewrite-block {
+        margin-bottom: 18px;
+        padding: 14px;
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        background: #ffffff;
+      }
+
+      .rewrite-block.guard-safe {
+        border-color: rgba(22, 163, 74, 0.24);
+        background: #f4fbf6;
+      }
+
+      .rewrite-block.guard-risk {
+        border-color: rgba(194, 65, 53, 0.24);
+        background: #fff8f7;
+      }
+
+      .rewrite-heading {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        margin: 0 0 12px;
+        font-size: 14px;
+        font-weight: 900;
+      }
+
+      .rewrite-status {
+        padding: 4px 9px;
+        border-radius: 999px;
+        background: #ffffff;
+        color: var(--primary-dark);
+        font-size: 12px;
+        font-weight: 850;
+      }
+
+      .rewrite-status.risk {
+        color: var(--danger);
+      }
+
+      .rewrite-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+      }
+
+      .rewrite-label {
+        margin: 0 0 8px;
+        color: var(--muted);
+        font-size: 12px;
+        font-weight: 850;
+      }
+
+      .project-rewrite-card {
+        margin-top: 12px;
+        padding: 12px;
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        background: #fbfcfd;
+      }
+
+      .project-rewrite-card h4 {
+        margin-top: 0;
+      }
+
+      .risk-item {
+        margin-bottom: 10px;
+        padding: 10px;
+        border: 1px solid rgba(194, 65, 53, 0.18);
+        border-radius: var(--radius);
+        background: #ffffff;
+        color: #344054;
+        font-size: 13px;
+        line-height: 1.6;
+      }
+
+      .list {
+        margin: 0 0 14px;
+        padding-left: 18px;
+      }
+
+      .list li {
+        margin: 6px 0;
+        color: #344054;
+        font-size: 13px;
+        line-height: 1.6;
+      }
+
+      pre {
+        max-height: 460px;
+        margin: 0;
+        padding: 14px;
+        overflow: auto;
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        background: #fbfcfd;
+        color: #344054;
+        font-size: 12px;
+        line-height: 1.6;
+        white-space: pre-wrap;
+        word-break: break-word;
+      }
+
+      .placeholder {
+        margin: 0;
+        color: var(--muted);
+        font-size: 13px;
+        line-height: 1.7;
+      }
+
+      .history-actions {
+        display: flex;
+        justify-content: flex-end;
+        margin-bottom: 12px;
+      }
+
+      .history-actions button,
+      .ghost-button {
+        width: auto;
+        height: 34px;
+        padding: 0 12px;
+        border-radius: var(--radius);
+        font-size: 12px;
+        font-weight: 800;
+      }
+
+      .history-item {
+        width: 100%;
+        height: auto;
+        margin-bottom: 10px;
+        padding: 12px;
+        border-radius: var(--radius);
+        color: #344054;
+        text-align: left;
+        line-height: 1.5;
+      }
+
+      .hidden {
+        display: none !important;
+      }
+
+      @media (max-width: 1240px) {
+        .workspace {
+          grid-template-columns: minmax(300px, 0.9fr) minmax(420px, 1.1fr);
+        }
+
+        .insight-panel {
+          grid-column: 1 / -1;
+        }
+      }
+
+      @media (max-width: 860px) {
+        .app-shell {
+          grid-template-columns: 1fr;
+        }
+
+        .rail {
+          display: none;
+        }
+
+        .topbar {
+          height: auto;
+          align-items: flex-start;
+          padding: 16px;
+          flex-direction: column;
+        }
+
+        .topbar-actions {
+          flex-wrap: wrap;
+          max-width: 100%;
+        }
+
+        .brand {
+          align-items: flex-start;
+          flex-direction: column;
+          gap: 8px;
+        }
+
+        .brand-subtitle {
+          padding-left: 0;
+          border-left: 0;
+          white-space: normal;
+        }
+
+        main {
+          padding: 12px;
+        }
+
+        .workspace,
+        .score-grid,
+        .skills-matrix,
+        .rewrite-grid {
+          grid-template-columns: 1fr;
+        }
+
+        .panel {
+          width: 100%;
+          overflow: hidden;
+        }
+
+        .panel-header {
+          align-items: flex-start;
+        }
+
+        .panel-note {
+          display: none;
+        }
+
+        .small-label {
+          display: none;
+        }
+
+        .snapshot-grid {
+          grid-template-columns: repeat(2, 1fr);
+        }
+
+        .ranking-row {
+          grid-template-columns: 32px minmax(0, 1fr);
+        }
+
+        .ranking-row .bar,
+        .ranking-score {
+          grid-column: 2;
+          text-align: left;
+        }
+
+        .tabs {
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="rail" aria-label="Application navigation">
+        <div class="rail-mark">J</div>
+        <nav class="rail-nav">
+          <button class="rail-icon active" data-rail-action="workspace" type="button" title="Workspace">▦</button>
+          <button class="rail-icon" data-rail-action="report" type="button" title="Reports">□</button>
+          <button class="rail-icon" data-rail-action="history" type="button" title="History">◷</button>
+          <button class="rail-icon" data-rail-action="metrics" type="button" title="Metrics">▥</button>
+        </nav>
+        <button class="rail-icon" data-rail-action="settings" type="button" title="Settings">⚙</button>
+      </aside>
+
+      <div class="app-main">
+        <header class="topbar">
+          <div class="brand">
+            <h1>JobMatch Agent</h1>
+            <div class="brand-subtitle">AI 驱动的简历匹配与岗位投递决策台</div>
+          </div>
+          <div class="topbar-actions">
+            <span>Session: default</span>
+            <span id="apiStatus" class="api-pill">Checking API...</span>
+            <span class="avatar">D</span>
+          </div>
+        </header>
+
+        <main>
+          <div class="workspace view-workspace">
+            <section class="panel input-panel">
+              <div class="panel-header">
+                <div class="panel-title"><span class="step">1</span> 输入信息</div>
+                <span class="panel-note">Resume + JD</span>
+              </div>
+              <div class="panel-body">
+                <div class="field">
+                  <div class="field-title">分析模式</div>
+                  <div class="mode-row">
+                    <button class="mode-button" id="singleJobModeBtn" type="button">单岗位</button>
+                    <button class="mode-button active" id="multiJobModeBtn" type="button">多岗位</button>
+                  </div>
+                  <div class="hint">多岗位模式会把同一份简历分别与多个 JD 进行匹配、排序和推荐解释。</div>
+                </div>
+
+                <div class="field">
+                  <div class="field-title">简历来源</div>
+                  <div class="mode-row">
+                    <button class="mode-button active" id="textModeBtn" type="button">粘贴文本</button>
+                    <button class="mode-button" id="fileModeBtn" type="button">上传文件</button>
+                  </div>
+                </div>
+
+                <div class="field" id="resumeTextField">
+                  <label for="resumeText">Resume Text <span class="small-label">候选人简历</span></label>
+                  <textarea id="resumeText">Alice
+Target role: AI application intern
+Education: Software Engineering master student, 2024-2027
+Skills: Python, LangChain, RAG, FastAPI, MySQL, Docker
+Project: RAG QA system. Built document parsing, vector retrieval, and QA pipeline with LangChain and FastAPI.
+Internship: Backend intern at an AI company, worked on LLM application APIs.</textarea>
+                </div>
+
+                <div class="field hidden" id="resumeFileField">
+                  <label for="resumeFile">Resume File <span class="small-label">PDF / TXT / MD</span></label>
+                  <input id="resumeFile" type="file" accept=".pdf,.txt,.md" />
+                  <div class="hint">上传文件会在分析结束后自动删除；多岗位模式目前使用文本简历。</div>
+                </div>
+
+                <div class="field">
+                  <div class="field-title">简历解析概览 <span class="small-label">预览指标</span></div>
+                  <div class="resume-snapshot">
+                    <div class="snapshot-grid">
+                      <div class="snapshot-item"><span>技能</span><strong>28</strong></div>
+                      <div class="snapshot-item"><span>项目</span><strong>6</strong></div>
+                      <div class="snapshot-item"><span>经验</span><strong>2.8 年</strong></div>
+                      <div class="snapshot-item"><span>学历</span><strong>硕士</strong></div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="field" id="singleJdField">
+                  <label for="jdText">Job Description <span class="small-label">单岗位 JD</span></label>
+                  <textarea id="jdText">AI application intern
+Location: Beijing
+Responsibilities: Build RAG and Agent tools with Python, LangChain, and FastAPI.
+Requirements: Bachelor degree or above, Python, Git, Linux, and LLM application experience preferred.
+Salary: 15k-25k</textarea>
+                </div>
+
+                <div class="field" id="multiJdField">
+                  <div class="field-title">岗位队列 <span class="small-label">至少 2 个 JD</span></div>
+                  <div id="multiJdList"></div>
+                  <button class="add-button" id="addJdBtn" type="button">+ 添加 JD</button>
+                </div>
+
+                <button id="analyzeBtn" type="button">开始分析</button>
+                <div id="status" class="status"></div>
+              </div>
+            </section>
+
+            <section class="panel ranking-panel">
+              <div class="panel-header">
+                <div class="panel-title"><span class="step">2</span> 岗位匹配排名</div>
+                <span class="panel-note">Ranking Score</span>
+              </div>
+              <div class="panel-body">
+                <div class="ranking-toolbar">
+                  <span class="small-label">排序依据</span>
+                  <button class="select-like" type="button">综合排名分</button>
+                </div>
+
+                <div id="rankingList" class="ranking-list">
+                  <p class="placeholder">点击“开始分析”后，这里会显示多岗位排序结果。</p>
+                </div>
+
+                <div class="score-grid">
+                  <div class="score-card">
+                    <div class="metric-label">综合分</div>
+                    <div id="overallScore" class="metric-value">--</div>
+                    <div class="bar"><span id="overallBar" style="width: 0%"></span></div>
+                  </div>
+                  <div class="score-card">
+                    <div class="metric-label">技能匹配</div>
+                    <div id="skillScore" class="metric-value">--</div>
+                    <div class="bar"><span id="skillBar" style="width: 0%"></span></div>
+                  </div>
+                  <div class="score-card">
+                    <div class="metric-label">项目匹配</div>
+                    <div id="projectScore" class="metric-value">--</div>
+                    <div class="bar"><span id="projectBar" style="width: 0%"></span></div>
+                  </div>
+                  <div class="score-card">
+                    <div class="metric-label">关键词</div>
+                    <div id="keywordScore" class="metric-value">--</div>
+                    <div class="bar"><span id="keywordBar" style="width: 0%"></span></div>
+                  </div>
+                </div>
+
+                <div class="skills-matrix">
+                  <div class="skill-box good">
+                    <h3>已匹配技能</h3>
+                    <div id="matchedSkillTags" class="tag-list">
+                      <span class="tag">等待分析</span>
+                    </div>
+                  </div>
+                  <div class="skill-box risk">
+                    <h3>重要缺失</h3>
+                    <div id="missingSkillTags" class="tag-list">
+                      <span class="tag">等待分析</span>
+                    </div>
+                  </div>
+                </div>
+
+                <button class="report-link" type="button" onclick="activateTab('report')">查看全部岗位对比报告</button>
+              </div>
+            </section>
+
+            <section class="panel insight-panel">
+              <div class="panel-header">
+                <div class="panel-title"><span class="step">3</span> 推荐与分析</div>
+                <span id="detailTitle" class="panel-note">基于最高排名岗位</span>
+              </div>
+              <div class="panel-body">
+                <div class="insight-stack">
+                  <div class="insight-card recommend">
+                    <h2 id="bestJobTitle" class="best-job">等待推荐结论</h2>
+                    <h3 class="insight-title">推荐理由</h3>
+                    <p id="recommendationReason">完成多岗位分析后，LLM 会根据排序结果生成推荐解释。</p>
+                  </div>
+                  <div class="insight-card">
+                    <h3 class="insight-title">投递策略</h3>
+                    <p id="applyStrategy">暂无投递策略。</p>
+                  </div>
+                  <div class="insight-card warning">
+                    <h3 class="insight-title">风险提示</h3>
+                    <p id="riskWarning">暂无风险提示。</p>
+                  </div>
+                </div>
+
+                <div class="tabs">
+                  <button class="tab active" data-tab="match">Match</button>
+                  <button class="tab" data-tab="gap">Gap</button>
+                  <button class="tab" data-tab="rewrite">Rewrite</button>
+                  <button class="tab" data-tab="comparison">Compare</button>
+                  <button class="tab" data-tab="report">Report</button>
+                  <button class="tab" data-tab="trace">Trace</button>
+                </div>
+
+                <div class="section-wrap">
+                  <div id="match" class="section active">
+                    <p class="placeholder">No analysis result yet.</p>
+                  </div>
+                  <div id="gap" class="section">
+                    <p class="placeholder">No analysis result yet.</p>
+                  </div>
+                  <div id="rewrite" class="section">
+                    <p class="placeholder">No analysis result yet.</p>
+                  </div>
+                  <div id="comparison" class="section">
+                    <p class="placeholder">No comparison result yet.</p>
+                  </div>
+                  <div id="report" class="section">
+                    <p class="placeholder">No analysis result yet.</p>
+                  </div>
+                  <div id="trace" class="section">
+                    <p class="placeholder">No trace result yet.</p>
+                  </div>
+                  <div id="history" class="section">
+                    <div class="history-actions">
+                      <button id="loadHistoryBtn" class="ghost-button" type="button">Load History</button>
+                    </div>
+                    <div id="historyList">
+                      <p class="placeholder">No history loaded.</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </section>
+          </div>
+        </main>
+      </div>
+    </div>
+
+    <script>
+      const analyzeBtn = document.getElementById("analyzeBtn");
+      const statusEl = document.getElementById("status");
+      const apiStatusEl = document.getElementById("apiStatus");
+      const textModeBtn = document.getElementById("textModeBtn");
+      const fileModeBtn = document.getElementById("fileModeBtn");
+      const singleJobModeBtn = document.getElementById("singleJobModeBtn");
+      const multiJobModeBtn = document.getElementById("multiJobModeBtn");
+      const railButtons = document.querySelectorAll(".rail-icon[data-rail-action]");
+      const workspaceEl = document.querySelector(".workspace");
+      const singleJdField = document.getElementById("singleJdField");
+      const multiJdField = document.getElementById("multiJdField");
+      const multiJdList = document.getElementById("multiJdList");
+      const addJdBtn = document.getElementById("addJdBtn");
+      const resumeTextField = document.getElementById("resumeTextField");
+      const resumeFileField = document.getElementById("resumeFileField");
+      const loadHistoryBtn = document.getElementById("loadHistoryBtn");
+      const rankingList = document.getElementById("rankingList");
+      const detailTitle = document.getElementById("detailTitle");
+      const bestJobTitle = document.getElementById("bestJobTitle");
+      const recommendationReason = document.getElementById("recommendationReason");
+      const applyStrategy = document.getElementById("applyStrategy");
+      const riskWarning = document.getElementById("riskWarning");
+      const matchedSkillTags = document.getElementById("matchedSkillTags");
+      const missingSkillTags = document.getElementById("missingSkillTags");
+      const scoreBars = {
+        overall: document.getElementById("overallBar"),
+        skill: document.getElementById("skillBar"),
+        project: document.getElementById("projectBar"),
+        keyword: document.getElementById("keywordBar"),
+      };
+      let analysisMode = "multi";
+      let resumeMode = "text";
+      let currentMultiJobData = null;
+      let selectedJobIndex = 0;
+      const defaultMultiJds = [
+        `AI application intern
+Location: Beijing
+Responsibilities: Build RAG and Agent tools with Python, LangChain, and FastAPI.
+Requirements: Python, LangChain, RAG, FastAPI, Git, Linux.`,
+        `Python backend intern
+Location: Beijing
+Responsibilities: Build backend APIs with Python and FastAPI.
+Requirements: Python, FastAPI, MySQL, Docker.`,
+      ];
+
+      function escapeHtml(value) {
+        return String(value ?? "")
+          .replaceAll("&", "&amp;")
+          .replaceAll("<", "&lt;")
+          .replaceAll(">", "&gt;")
+          .replaceAll('"', "&quot;")
+          .replaceAll("'", "&#039;");
+      }
+
+      function list(items) {
+        if (!items || items.length === 0) {
+          return "<ul class='list'><li>None</li></ul>";
+        }
+        return `<ul class="list">${items.map((item) => `<li>${escapeHtml(item)}</li>`).join("")}</ul>`;
+      }
+
+      function tagList(items) {
+        const values = (items || []).filter(Boolean).slice(0, 14);
+        if (!values.length) {
+          return '<span class="tag">None</span>';
+        }
+        return values.map((item) => `<span class="tag">${escapeHtml(item)}</span>`).join("");
+      }
+
+      function scoreValue(value) {
+        const score = Number(value ?? 0);
+        return Number.isFinite(score) ? Math.max(0, Math.min(100, score)) : 0;
+      }
+
+      function setScoreBar(key, value) {
+        if (scoreBars[key]) {
+          scoreBars[key].style.width = `${scoreValue(value)}%`;
+        }
+      }
+
+      function setStatus(message, isError = false) {
+        statusEl.textContent = message;
+        statusEl.className = isError ? "status error" : "status";
+      }
+
+      function setResumeMode(mode) {
+        resumeMode = mode;
+        const isTextMode = mode === "text";
+        textModeBtn.classList.toggle("active", isTextMode);
+        fileModeBtn.classList.toggle("active", !isTextMode);
+        resumeTextField.classList.toggle("hidden", !isTextMode);
+        resumeFileField.classList.toggle("hidden", isTextMode);
+      }
+
+      function setAnalysisMode(mode) {
+        analysisMode = mode;
+        const isSingle = mode === "single";
+        singleJobModeBtn.classList.toggle("active", isSingle);
+        multiJobModeBtn.classList.toggle("active", !isSingle);
+        singleJdField.classList.toggle("hidden", !isSingle);
+        multiJdField.classList.toggle("hidden", isSingle);
+        if (!isSingle) {
+          ensureDefaultMultiJds();
+          setResumeMode("text");
+        }
+      }
+
+      function renumberJdBoxes() {
+        multiJdList.querySelectorAll(".jd-card").forEach((card, index) => {
+          card.querySelector(".jd-card-title").textContent = `JD ${index + 1}`;
+        });
+      }
+
+      function createJdBox(value = "", canRemove = true) {
+        const card = document.createElement("div");
+        card.className = "jd-card";
+        card.innerHTML = `
+          <div class="jd-card-header">
+            <span class="jd-card-title"></span>
+            ${canRemove ? '<button class="remove-jd-button" type="button">Remove</button>' : ""}
+          </div>
+          <textarea class="multi-jd-textarea" placeholder="Paste one job description here"></textarea>
+        `;
+        card.querySelector("textarea").value = value;
+        const removeButton = card.querySelector(".remove-jd-button");
+        if (removeButton) {
+          removeButton.addEventListener("click", () => {
+            card.remove();
+            renumberJdBoxes();
+          });
+        }
+        multiJdList.appendChild(card);
+        renumberJdBoxes();
+      }
+
+      function ensureDefaultMultiJds() {
+        if (multiJdList.querySelectorAll(".jd-card").length > 0) {
+          return;
+        }
+        defaultMultiJds.forEach((jdText) => createJdBox(jdText, false));
+      }
+
+      function getMultiJdTexts() {
+        return Array.from(multiJdList.querySelectorAll(".multi-jd-textarea"))
+          .map((item) => item.value.trim())
+          .filter(Boolean);
+      }
+
+      function activateTab(tabName) {
+        document.querySelectorAll(".tab").forEach((item) => item.classList.remove("active"));
+        document.querySelectorAll(".section").forEach((item) => item.classList.remove("active"));
+        const tab = document.querySelector(`[data-tab="${tabName}"]`);
+        const section = document.getElementById(tabName);
+        if (tab) tab.classList.add("active");
+        if (section) section.classList.add("active");
+      }
+
+      function setActiveRail(action) {
+        railButtons.forEach((button) => {
+          button.classList.toggle("active", button.dataset.railAction === action);
+        });
+      }
+
+      function setWorkspaceView(action) {
+        workspaceEl.classList.remove(
+          "view-workspace",
+          "view-report",
+          "view-history",
+          "view-metrics",
+          "view-settings"
+        );
+        workspaceEl.classList.add(`view-${action}`);
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+
+      function scrollToPanel(selector) {
+        const target = document.querySelector(selector);
+        if (target) {
+          target.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+      }
+
+      async function handleRailAction(action) {
+        setActiveRail(action);
+        setWorkspaceView(action);
+        if (action === "workspace") {
+          setStatus("");
+          return;
+        }
+        if (action === "metrics") {
+          setStatus("已定位到岗位匹配排名。");
+          return;
+        }
+        if (action === "report") {
+          activateTab("report");
+          setStatus("已打开分析报告。");
+          return;
+        }
+        if (action === "history") {
+          activateTab("history");
+          setStatus("正在加载历史记录...");
+          await loadHistory();
+          setStatus("已打开历史记录。");
+          return;
+        }
+        if (action === "settings") {
+          setStatus("当前设置在 .env 中管理：DeepSeek API 和 MySQL 配置都从环境变量读取。");
+        }
+      }
+
+      function updateScoreSummary(match = {}, rankingScore = null) {
+        const breakdown = match.score_breakdown || {};
+        const overall = rankingScore ?? match.overall_score;
+        document.getElementById("overallScore").textContent = `${overall ?? "--"}`;
+        document.getElementById("skillScore").textContent = `${breakdown.skill_score ?? "--"}`;
+        document.getElementById("projectScore").textContent = `${breakdown.project_score ?? "--"}`;
+        document.getElementById("keywordScore").textContent = `${breakdown.keyword_score ?? "--"}`;
+        setScoreBar("overall", overall);
+        setScoreBar("skill", breakdown.skill_score);
+        setScoreBar("project", breakdown.project_score);
+        setScoreBar("keyword", breakdown.keyword_score);
+        matchedSkillTags.innerHTML = tagList(match.matched_skills);
+        missingSkillTags.innerHTML = tagList(match.missing_skills);
+      }
+
+      function renderDetailSections(data) {
+        const match = data.match || {};
+        const breakdown = match.score_breakdown || {};
+        const gap = data.gap_analysis || {};
+        const rewrite = data.rewrite || {};
+        const hallucination = data.hallucination_check || {};
+        const hallucinationRisks = hallucination.risk_items || [];
+        const trace = data.trace || [];
+        const projectSections = rewrite.project_sections || [];
+
+        updateScoreSummary(match, data.ranking_score);
+        detailTitle.textContent = data.jd?.title ? `当前岗位：${data.jd.title}` : "当前岗位详情";
+
+        document.getElementById("match").innerHTML = `
+          <h3>匹配技能</h3>
+          ${list(match.matched_skills)}
+          <h3>缺失技能</h3>
+          ${list(match.missing_skills)}
+          <h3>评分摘要</h3>
+          <ul class="list">
+            <li>技能匹配：${escapeHtml(breakdown.skill_score ?? "--")}/100</li>
+            <li>项目匹配：${escapeHtml(breakdown.project_score ?? "--")}/100</li>
+            <li>关键词覆盖：${escapeHtml(breakdown.keyword_score ?? "--")}/100</li>
+          </ul>
+          <p>${escapeHtml(match.summary || "None")}</p>
+        `;
+
+        document.getElementById("gap").innerHTML = `
+          <h3>主要差距</h3>
+          ${list(gap.main_gaps)}
+          <h3>面试风险</h3>
+          ${list(gap.interview_risks)}
+        `;
+
+        document.getElementById("rewrite").innerHTML = `
+          <div class="rewrite-block ${hallucination.has_risk ? "guard-risk" : "guard-safe"}">
+            <div class="rewrite-heading">
+              <span>1. 防幻觉校验</span>
+              <span class="rewrite-status ${hallucination.has_risk ? "risk" : ""}">
+                ${hallucination.safe_to_use === false ? "不建议直接使用" : "可谨慎使用"}
+              </span>
+            </div>
+            <ul class="list">
+              <li>安全使用：${hallucination.safe_to_use === false ? "否" : "是"}</li>
+              <li>存在风险：${hallucination.has_risk ? "是" : "否"}</li>
+              <li>${escapeHtml(hallucination.summary || "暂无防幻觉校验结果。")}</li>
+            </ul>
+            <div>
+              ${
+                hallucinationRisks.length
+                  ? hallucinationRisks
+                      .map(
+                        (item) => `
+                          <div class="risk-item">
+                            <strong>${escapeHtml(item.risk_type || "risk")}</strong>
+                            | 严重程度：${escapeHtml(item.severity || "--")}<br />
+                            声明：${escapeHtml(item.rewritten_claim || "None")}<br />
+                            原因：${escapeHtml(item.reason || "None")}<br />
+                            修复建议：${escapeHtml(item.suggested_fix || "None")}
+                          </div>
+                        `
+                      )
+                      .join("")
+                  : "<p class='placeholder'>暂无风险项。</p>"
+              }
+            </div>
+          </div>
+
+          <div class="rewrite-block">
+            <div class="rewrite-heading"><span>2. 改写后的技能栏</span></div>
+            <div class="rewrite-grid">
+              <div>
+                <p class="rewrite-label">原始技能</p>
+                ${list(rewrite.skill_section?.original_skills)}
+              </div>
+              <div>
+                <p class="rewrite-label">建议写法</p>
+                ${list(rewrite.skill_section?.suggested_skills)}
+              </div>
+            </div>
+            <p class="rewrite-label">新增关键词</p>
+            ${list(rewrite.skill_section?.added_keywords)}
+          </div>
+
+          <div class="rewrite-block">
+            <div class="rewrite-heading"><span>3. 改写后的项目 / 经历描述</span></div>
+            ${
+              projectSections.length
+                ? projectSections
+                    .map(
+                      (project) => `
+                        <div class="project-rewrite-card">
+                          <h4>${escapeHtml(project.project_name || "Unnamed project")}</h4>
+                          <div class="rewrite-grid">
+                            <div>
+                              <p class="rewrite-label">改写前</p>
+                              <pre>${escapeHtml(project.original_description || "None")}</pre>
+                            </div>
+                            <div>
+                              <p class="rewrite-label">改写后</p>
+                              <pre>${escapeHtml(project.rewritten_description || "None")}</pre>
+                            </div>
+                          </div>
+                          <p class="rewrite-label">改写原因</p>
+                          <p>${escapeHtml(project.improvement_reason || "None")}</p>
+                          <p class="rewrite-label">诚实性检查</p>
+                          <p>${escapeHtml(project.honesty_check || "None")}</p>
+                        </div>
+                      `
+                    )
+                    .join("")
+                : "<p class='placeholder'>暂无项目改写。</p>"
+            }
+          </div>
+
+          <div class="rewrite-block">
+            <div class="rewrite-heading"><span>4. 改写后的个人总结</span></div>
+            <div class="rewrite-grid">
+              <div>
+                <p class="rewrite-label">改写前</p>
+                <pre>${escapeHtml(rewrite.summary_section?.original_summary || "None")}</pre>
+              </div>
+              <div>
+                <p class="rewrite-label">改写后</p>
+                <pre>${escapeHtml(rewrite.summary_section?.rewritten_summary || "None")}</pre>
+              </div>
+            </div>
+            <p class="rewrite-label">改写原因</p>
+            <p>${escapeHtml(rewrite.summary_section?.improvement_reason || "None")}</p>
+          </div>
+
+          <div class="rewrite-block">
+            <div class="rewrite-heading"><span>5. 不建议夸大的内容</span></div>
+            ${list(rewrite.do_not_overstate)}
+          </div>
+        `;
+
+        document.getElementById("report").innerHTML = `<pre>${escapeHtml(data.report || "")}</pre>`;
+
+        document.getElementById("trace").innerHTML = trace.length
+          ? `
+              <h3>Agent Tool Trace</h3>
+              <ul class="list">
+                ${trace
+                  .map(
+                    (item) => `
+                      <li>
+                        <strong>${escapeHtml(item.tool_name || "unknown")}</strong>
+                        | status: ${escapeHtml(item.status || "--")}
+                        | elapsed: ${escapeHtml(item.elapsed_ms ?? 0)} ms
+                        | input: ${escapeHtml((item.input_keys || []).join(", "))}
+                        ${item.error ? `| error: ${escapeHtml(item.error)}` : ""}
+                      </li>
+                    `
+                  )
+                  .join("")}
+              </ul>
+            `
+          : "<p class='placeholder'>No trace result yet.</p>";
+      }
+
+      function renderSingleRanking(data) {
+        const match = data.match || {};
+        const title = data.jd?.title || "Current job";
+        rankingList.innerHTML = `
+          <button class="ranking-row active" type="button">
+            <span class="rank-number">1</span>
+            <span>
+              <span class="job-title">${escapeHtml(title)}</span>
+              <span class="job-sub">Single Job · overall ${escapeHtml(match.overall_score ?? "--")}</span>
+            </span>
+            <span class="bar"><span style="width: ${scoreValue(match.overall_score)}%"></span></span>
+            <span class="ranking-score">${escapeHtml(match.overall_score ?? "--")}</span>
+          </button>
+        `;
+      }
+
+      function renderResult(data) {
+        currentMultiJobData = null;
+        if (data.jobs) {
+          renderMultiJobResult(data);
+          return;
+        }
+
+        renderSingleRanking(data);
+        renderDetailSections(data);
+        bestJobTitle.textContent = data.jd?.title || "单岗位分析结果";
+        recommendationReason.textContent = data.match?.summary || "已完成单岗位匹配分析。";
+        applyStrategy.textContent = "根据 Match、Gap 和 Rewrite 结果优化简历后再投递。";
+        riskWarning.textContent = (data.gap_analysis?.interview_risks || [])[0] || "注意准备缺失技能相关追问。";
+        document.getElementById("comparison").innerHTML = "<p class='placeholder'>单岗位模式没有岗位对比结果。</p>";
+        activateTab("match");
+      }
+
+      function selectJobDetail(index) {
+        if (!currentMultiJobData) return;
+        selectedJobIndex = index;
+        const job = currentMultiJobData.jobs[index];
+        if (!job) return;
+        renderDetailSections(job);
+        document.querySelectorAll(".ranking-row").forEach((row) => row.classList.remove("active"));
+        const selected = document.querySelector(`.ranking-row[data-job-index="${index}"]`);
+        if (selected) selected.classList.add("active");
+      }
+
+      function renderRankingRows(data) {
+        const jobs = data.jobs || [];
+        if (!jobs.length) {
+          rankingList.innerHTML = "<p class='placeholder'>No ranked jobs.</p>";
+          return;
+        }
+
+        rankingList.innerHTML = jobs
+          .map((job, index) => {
+            const match = job.match || {};
+            const jd = job.jd || {};
+            const rankingScore = job.ranking_score ?? match.overall_score ?? 0;
+            return `
+              <button class="ranking-row ${index === selectedJobIndex ? "active" : ""}" data-job-index="${index}" type="button">
+                <span class="rank-number">${escapeHtml(job.rank || index + 1)}</span>
+                <span>
+                  <span class="job-title">${escapeHtml(jd.title || `JD ${job.input_index || index + 1}`)}</span>
+                  <span class="job-sub">
+                    JD ${escapeHtml(job.input_index || index + 1)}
+                    · overall ${escapeHtml(match.overall_score ?? "--")}
+                    · missing ${(match.missing_skills || []).length}
+                  </span>
+                </span>
+                <span class="bar"><span style="width: ${scoreValue(rankingScore)}%"></span></span>
+                <span class="ranking-score">${escapeHtml(rankingScore)}</span>
+              </button>
+            `;
+          })
+          .join("");
+
+        document.querySelectorAll(".ranking-row[data-job-index]").forEach((row) => {
+          row.addEventListener("click", () => {
+            selectJobDetail(Number(row.dataset.jobIndex));
+            activateTab("match");
+          });
+        });
+      }
+
+      function renderComparisonSection(data) {
+        const recommendation = data.recommendation || {};
+        document.getElementById("comparison").innerHTML = `
+          <h3>推荐结论</h3>
+          <p><strong>${escapeHtml(recommendation.best_job_title || "N/A")}</strong></p>
+          <p>${escapeHtml(recommendation.reason || "No recommendation.")}</p>
+          <h3>岗位排序</h3>
+          <ul class="list">
+            ${(data.comparison || [])
+              .map(
+                (item) => `
+                  <li>
+                    <strong>${escapeHtml(item.rank)}. ${escapeHtml(item.job_title || "Untitled job")}</strong>
+                    | ranking: ${escapeHtml(item.ranking_score ?? "--")}
+                    | overall: ${escapeHtml(item.overall_score)}
+                    | skill: ${escapeHtml(item.skill_score ?? "--")}
+                    | project: ${escapeHtml(item.project_score ?? "--")}
+                    | missing: ${escapeHtml(item.missing_skill_count)}
+                    | risks: ${escapeHtml(item.interview_risk_count ?? "--")}
+                  </li>
+                `
+              )
+              .join("")}
+          </ul>
+        `;
+      }
+
+      function renderMultiJobResult(data) {
+        currentMultiJobData = data;
+        selectedJobIndex = 0;
+        const jobs = data.jobs || [];
+        const firstJob = jobs[0] || {};
+        const recommendation = data.recommendation || {};
+
+        bestJobTitle.textContent = recommendation.best_job_title || firstJob.jd?.title || "N/A";
+        recommendationReason.textContent = recommendation.reason || "No recommendation.";
+        applyStrategy.textContent = recommendation.apply_strategy || "N/A";
+        riskWarning.textContent = recommendation.risk_warning || "N/A";
+
+        renderRankingRows(data);
+        renderComparisonSection(data);
+        if (firstJob.match) {
+          renderDetailSections(firstJob);
+        }
+        document.getElementById("report").innerHTML = `<pre>${escapeHtml(data.comparison_report || "")}</pre>`;
+        activateTab("match");
+      }
+
+      async function analyzeWithText(jdText) {
+        const resumeText = document.getElementById("resumeText").value.trim();
+        if (!resumeText) {
+          throw new Error("Please provide resume text.");
+        }
+
+        return fetch("/api/analyze", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ jd_text: jdText, resume_text: resumeText }),
+        });
+      }
+
+      async function analyzeMultipleWithText(jdTexts) {
+        const resumeText = document.getElementById("resumeText").value.trim();
+        if (!resumeText) {
+          throw new Error("Please provide resume text.");
+        }
+
+        if (jdTexts.length < 2) {
+          throw new Error("Please provide at least two JD boxes.");
+        }
+
+        return fetch("/api/analyze-multiple", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ jd_texts: jdTexts, resume_text: resumeText }),
+        });
+      }
+
+      async function analyzeWithFile(jdText) {
+        const file = document.getElementById("resumeFile").files[0];
+        if (!file) {
+          throw new Error("Please upload a resume file.");
+        }
+
+        const formData = new FormData();
+        formData.append("jd_text", jdText);
+        formData.append("resume_file", file);
+
+        return fetch("/api/analyze-file", {
+          method: "POST",
+          body: formData,
+        });
+      }
+
+      async function loadHistory() {
+        const response = await fetch("/api/history?limit=20");
+        const data = await response.json();
+        const items = data.items || [];
+        const historyList = document.getElementById("historyList");
+        if (items.length === 0) {
+          historyList.innerHTML = "<p class='placeholder'>No history records yet.</p>";
+          return;
+        }
+
+        historyList.innerHTML = items
+          .map(
+            (item) => `
+              <button class="history-item" data-id="${escapeHtml(item.id)}" type="button">
+                <strong>${escapeHtml(item.jd_title || "Untitled JD")}</strong><br />
+                Candidate: ${escapeHtml(item.candidate_name || "Unknown")} |
+                Score: ${escapeHtml(item.overall_score ?? "--")} |
+                Source: ${escapeHtml(item.source_type || "--")}<br />
+                ${escapeHtml(item.created_at || "")}
+              </button>
+            `
+          )
+          .join("");
+
+        document.querySelectorAll(".history-item").forEach((item) => {
+          item.addEventListener("click", async () => {
+            const detailResponse = await fetch(`/api/history/${item.dataset.id}`);
+            const detail = await detailResponse.json();
+            if (!detailResponse.ok) {
+              throw new Error(detail.detail || "Failed to load history detail.");
+            }
+            renderResult(detail.payload);
+            activateTab("report");
+          });
+        });
+      }
+
+      analyzeBtn.addEventListener("click", async () => {
+        analyzeBtn.disabled = true;
+        setStatus("Analyzing...");
+
+        try {
+          let response;
+          if (analysisMode === "multi") {
+            if (resumeMode !== "text") {
+              throw new Error("Multi Job mode currently supports pasted resume text.");
+            }
+            const jdTexts = getMultiJdTexts();
+            response = await analyzeMultipleWithText(jdTexts);
+          } else {
+            const jdText = document.getElementById("jdText").value.trim();
+            if (!jdText) {
+              throw new Error("Please provide a job description.");
+            }
+            response = resumeMode === "text" ? await analyzeWithText(jdText) : await analyzeWithFile(jdText);
+          }
+          const data = await response.json();
+          if (!response.ok) {
+            throw new Error(data.detail || "Analysis failed.");
+          }
+          renderResult(data);
+          setStatus(`Analysis complete. Saved ID: ${data.analysis_id || "unknown"}`);
+          await loadHistory();
+        } catch (error) {
+          setStatus(error.message, true);
+        } finally {
+          analyzeBtn.disabled = false;
+        }
+      });
+
+      textModeBtn.addEventListener("click", () => setResumeMode("text"));
+      fileModeBtn.addEventListener("click", () => setResumeMode("file"));
+      singleJobModeBtn.addEventListener("click", () => setAnalysisMode("single"));
+      multiJobModeBtn.addEventListener("click", () => setAnalysisMode("multi"));
+      addJdBtn.addEventListener("click", () => createJdBox(""));
+      loadHistoryBtn.addEventListener("click", () => loadHistory().catch((error) => setStatus(error.message, true)));
+
+      document.querySelectorAll(".tab").forEach((tab) => {
+        tab.addEventListener("click", () => activateTab(tab.dataset.tab));
+      });
+
+      railButtons.forEach((button) => {
+        button.addEventListener("click", () => {
+          handleRailAction(button.dataset.railAction).catch((error) => setStatus(error.message, true));
+        });
+      });
+
+      setAnalysisMode("multi");
+
+      fetch("/api/health")
+        .then((response) => response.json())
+        .then(() => {
+          apiStatusEl.textContent = "API connected";
+          apiStatusEl.classList.remove("error");
+          return loadHistory();
+        })
+        .catch(() => {
+          apiStatusEl.textContent = "API disconnected";
+          apiStatusEl.classList.add("error");
+        });
+    </script>
+  </body>
+</html>

@@ -1,0 +1,14 @@
+langchain
+langchain-openai
+python-dotenv
+pydantic
+fastapi
+uvicorn
+python-multipart
+pymysql
+streamlit
+pypdf
+sentence-transformers
+scikit-learn
+sqlalchemy
+pytest
